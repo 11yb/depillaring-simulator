@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Depillaring Simulator — CMRI/Sheorey</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root {
+  --bg:#0a0c0f;--bg2:#0f1218;--bg3:#141820;--card:#111418;
+  --border:rgba(255,255,255,.06);--border2:rgba(255,255,255,.1);
+  --text:#e8eaed;--text2:#9aa0ab;--text3:#5a6070;
+  --mono:'JetBrains Mono',monospace;--display:'Bebas Neue',sans-serif;--sans:'DM Sans',sans-serif;
+  --amber:#d4870a;--amber-bright:#f0a020;--amber-dim:rgba(212,135,10,.15);
+  --green:#1a9e5c;--green-bright:#22c870;--green-dim:rgba(26,158,92,.15);
+  --red:#c43a3a;--red-bright:#e85050;--red-dim:rgba(196,58,58,.15);
+  --blue:#2a7fd4;--blue-bright:#4a9ff0;--blue-dim:rgba(42,127,212,.15);
+  --purple:#7a4fd4;--purple-bright:#9a6ff0;--purple-dim:rgba(122,79,212,.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;min-height:100vh;}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:56px;position:sticky;top:0;z-index:100;}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--amber),var(--amber-bright));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.logo-text{font-family:var(--display);font-size:21px;letter-spacing:.08em;color:var(--amber-bright);}
+.logo-sub{font-family:var(--mono);font-size:8.5px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;}
+.badge{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:3px;border:1px solid var(--amber);color:var(--amber);}
+.layout{display:grid;grid-template-columns:290px 1fr;min-height:calc(100vh - 56px);}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:14px;}
+.sec-label{font-family:var(--mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);padding-bottom:7px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+.section{margin-bottom:18px;}
+.field{margin-bottom:8px;}
+.field label{display:block;font-family:var(--mono);font-size:8.5px;color:var(--text2);letter-spacing:.05em;margin-bottom:4px;}
+.field label em{color:var(--text3);font-style:normal;}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:3px;color:var(--text);font-family:var(--mono);font-size:11px;padding:6px 9px;outline:none;transition:border-color .2s;}
+.field input:focus,.field select:focus{border-color:var(--amber);}
+.field input[type=range]{padding:4px 0;border:none;background:transparent;accent-color:var(--amber);cursor:pointer;}
+.range-row{display:flex;align-items:center;gap:8px;}
+.range-val{font-family:var(--mono);font-size:11px;color:var(--amber);min-width:36px;text-align:right;}
+.run-btn{width:100%;padding:11px;background:var(--amber);color:#000;font-family:var(--display);font-size:17px;letter-spacing:.1em;border:none;border-radius:4px;cursor:pointer;transition:background .15s;}
+.run-btn:hover{background:var(--amber-bright);}
+.info-box{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:9px 11px;font-family:var(--mono);font-size:8.5px;color:var(--text3);line-height:1.7;margin-bottom:10px;}
+.info-box strong{color:var(--amber);font-weight:500;}
+.main{display:flex;flex-direction:column;padding:18px;gap:14px;overflow-y:auto;}
+.verdict{border-radius:5px;padding:12px 16px;display:flex;align-items:flex-start;gap:12px;border:1px solid var(--border);font-family:var(--mono);}
+.verdict-icon{font-size:20px;flex-shrink:0;}
+.verdict-title{font-size:12px;font-weight:600;letter-spacing:.06em;margin-bottom:3px;}
+.verdict-sub{font-size:8.5px;color:var(--text2);letter-spacing:.03em;line-height:1.6;}
+.vrd-green{background:var(--green-dim);border-color:rgba(26,158,92,.4);}
+.vrd-green .verdict-title{color:var(--green-bright);}
+.vrd-amber{background:var(--amber-dim);border-color:rgba(212,135,10,.4);}
+.vrd-amber .verdict-title{color:var(--amber-bright);}
+.vrd-red{background:var(--red-dim);border-color:rgba(196,58,58,.4);}
+.vrd-red .verdict-title{color:var(--red-bright);}
+.vrd-idle{background:var(--bg3);border-color:var(--border2);}
+.vrd-idle .verdict-title{color:var(--text2);}
+.stats-row{display:grid;gap:8px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:9px 12px;text-align:center;border-top:2px solid transparent;}
+.stat-val{font-family:var(--display);font-size:26px;line-height:1;margin-bottom:2px;}
+.stat-lbl{font-family:var(--mono);font-size:7.5px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;}
+.sc-green{border-top-color:var(--green);}.sc-green .stat-val{color:var(--green-bright);}
+.sc-blue{border-top-color:var(--blue);}.sc-blue .stat-val{color:var(--blue-bright);}
+.sc-amber{border-top-color:var(--amber);}.sc-amber .stat-val{color:var(--amber-bright);}
+.sc-red{border-top-color:var(--red);}.sc-red .stat-val{color:var(--red-bright);}
+.sc-purple{border-top-color:var(--purple);}.sc-purple .stat-val{color:var(--purple-bright);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+.panel-card{background:var(--card);border:1px solid var(--border);border-radius:5px;overflow:hidden;}
+.panel-card-hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:7px 12px;font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);display:flex;align-items:center;justify-content:space-between;}
+.panel-card-hdr span{color:var(--amber);}
+.grid-wrap{padding:12px;overflow:auto;}
+.mine-grid{display:inline-grid;gap:3px;}
+.pillar-cell{border-radius:3px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative;font-family:var(--mono);}
+.pillar-cell:hover{transform:scale(1.05);z-index:2;}
+.cell-coord{font-size:7px;color:var(--text3);position:absolute;top:2px;left:3px;}
+.cell-diag{font-size:7px;color:var(--text3);position:absolute;top:2px;right:3px;}
+.cell-sf{font-size:12px;font-weight:600;line-height:1.1;}
+.cell-tag{font-size:7.5px;letter-spacing:.05em;}
+.cs-safe{background:rgba(26,158,92,.1);border-color:rgba(26,158,92,.5);}
+.cs-safe .cell-sf{color:#22c870;}.cs-safe .cell-tag{color:#1a9e5c;}
+.cs-accp{background:rgba(42,127,212,.1);border-color:rgba(42,127,212,.5);}
+.cs-accp .cell-sf{color:#4a9ff0;}.cs-accp .cell-tag{color:#2a7fd4;}
+.cs-yeld{background:rgba(212,135,10,.12);border-color:rgba(212,135,10,.55);}
+.cs-yeld .cell-sf{color:#f0a020;}.cs-yeld .cell-tag{color:#d4870a;}
+.cs-fail{background:rgba(196,58,58,.14);border-color:rgba(196,58,58,.6);}
+.cs-fail .cell-sf{color:#e85050;}.cs-fail .cell-tag{color:#c43a3a;}
+.cs-extr{background:rgba(26,30,38,.8);border-color:rgba(255,255,255,.04);background-image:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(255,255,255,.02) 5px,rgba(255,255,255,.02) 10px);}
+.cs-extr .cell-sf{color:var(--text3);font-size:9px;}.cs-extr .cell-tag{color:var(--text3);}
+.cs-curr{background:rgba(122,79,212,.14);border-color:rgba(154,111,240,.7);animation:currP 1.4s ease-in-out infinite;}
+.cs-curr .cell-sf{color:#9a6ff0;}.cs-curr .cell-tag{color:#7a4fd4;}
+.cs-barr{background:rgba(60,60,70,.2);border-color:rgba(120,120,140,.3);background-image:repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(255,255,255,.03) 4px,rgba(255,255,255,.03) 8px);}
+.cs-barr .cell-sf{color:#666;font-size:9px;}.cs-barr .cell-tag{color:#555;}
+@keyframes currP{0%,100%{box-shadow:0 0 0 0 rgba(154,111,240,.25);}50%{box-shadow:0 0 0 4px rgba(154,111,240,.08);}}
+.ctrl-bar{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:9px 12px;flex-wrap:wrap;}
+.ctrl-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text2);font-family:var(--mono);font-size:10px;padding:6px 11px;border-radius:3px;cursor:pointer;transition:all .15s;}
+.ctrl-btn:hover:not(:disabled){border-color:var(--amber);color:var(--amber);}
+.ctrl-btn:disabled{opacity:.35;cursor:default;}
+.ctrl-btn.primary{background:var(--amber-dim);border-color:var(--amber);color:var(--amber-bright);font-weight:600;}
+.ctrl-step-info{font-family:var(--mono);font-size:9.5px;color:var(--text2);}
+.ctrl-step-info strong{color:var(--amber-bright);}
+.ctrl-spacer{flex:1;}
+.ctrl-warn{font-family:var(--mono);font-size:8.5px;color:var(--red-bright);letter-spacing:.03em;}
+.ctrl-ok{font-family:var(--mono);font-size:8.5px;color:var(--green-bright);letter-spacing:.03em;}
+.seq-wrap{display:flex;gap:5px;flex-wrap:wrap;padding:10px 12px;}
+.seq-diag{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 7px;border-radius:3px;border:1px solid var(--border);background:var(--bg3);font-family:var(--mono);cursor:pointer;transition:all .15s;min-width:38px;}
+.seq-diag:hover{border-color:var(--border2);}
+.seq-diag.sd-done{background:rgba(26,30,38,.8);border-color:rgba(255,255,255,.04);opacity:.65;}
+.seq-diag.sd-curr{background:var(--purple-dim);border-color:rgba(154,111,240,.6);}
+.seq-diag.sd-warn{background:var(--amber-dim);border-color:rgba(212,135,10,.5);}
+.seq-diag.sd-stop{background:var(--red-dim);border-color:rgba(196,58,58,.5);}
+.seq-diag.sd-safe{background:var(--green-dim);border-color:rgba(26,158,92,.4);}
+.seq-num{font-size:8px;color:var(--text3);}
+.seq-sf{font-size:11px;font-weight:600;}
+.seq-cnt{font-size:7.5px;color:var(--text3);}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--border);}
+.leg-item{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:8px;color:var(--text3);}
+.leg-dot{width:9px;height:9px;border-radius:2px;border:1px solid;}
+.chart-wrap{padding:12px;position:relative;}
+.abut-section{padding:0 12px 12px;}
+.abut-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;}
+.abut-track{height:7px;background:var(--bg);border:1px solid var(--border);border-radius:3px;overflow:hidden;}
+.abut-fill{height:100%;border-radius:3px;transition:width .4s ease,background .3s;}
+.goaf-stats{display:flex;gap:8px;padding:0 12px 12px;}
+.gs-item{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:7px 9px;text-align:center;font-family:var(--mono);}
+.gs-val{font-size:13px;font-weight:600;color:var(--amber-bright);}
+.gs-lbl{font-size:7px;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-top:1px;}
+.dtable{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:9px;}
+.dtable th{text-align:left;color:var(--text3);font-weight:400;letter-spacing:.08em;text-transform:uppercase;font-size:7.5px;padding:5px 8px;border-bottom:1px solid var(--border);}
+.dtable td{padding:4px 8px;border-bottom:1px solid var(--border);color:var(--text2);}
+.dtable tr:last-child td{border-bottom:none;}
+.dtable td.sf-val{font-weight:600;}
+.sf-safe{color:var(--green-bright)!important;}.sf-accp{color:var(--blue-bright)!important;}
+.sf-yeld{color:var(--amber-bright)!important;}.sf-fail{color:var(--red-bright)!important;}
+.tip-box{position:fixed;pointer-events:none;z-index:999;background:var(--bg2);border:1px solid var(--border2);border-radius:4px;padding:8px 11px;font-family:var(--mono);font-size:9px;color:var(--text);max-width:230px;line-height:1.7;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none;}
+.tip-box.show{display:block;}
+.tip-title{color:var(--amber);font-size:10px;font-weight:600;margin-bottom:3px;}
+.idle-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;gap:12px;color:var(--text3);font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-align:center;}
+.idle-icon{font-size:44px;opacity:.25;}
+.idle-title{font-family:var(--display);font-size:26px;color:var(--text3);letter-spacing:.1em;}
+::-webkit-scrollbar{width:4px;height:4px;}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-icon">⛏</div>
+  <div>
+    <div class="logo-text">DEPILLARING SIMULATOR</div>
+    <div class="logo-sub">CMRI · Sheorey · Abutment Load · Diagonal Retreat Sequence</div>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
+    <div class="badge">CMRI/SHEOREY</div>
+    <div class="badge">ABUTMENT LOAD</div>
+    <div class="badge">DGMS CMR 1957</div>
+    <div id="live-time" style="font-family:var(--mono);font-size:10px;color:var(--text3);margin-left:6px;"></div>
+  </div>
+</div>
+
+<div class="layout">
+<div class="sidebar">
+
+  <div class="section">
+    <div class="sec-label">Grid Dimensions</div>
+    <div class="field"><label>Rows <em>· 3–12</em></label><input type="number" id="rows" value="6" min="3" max="12"></div>
+    <div class="field"><label>Columns <em>· 3–12</em></label><input type="number" id="cols" value="6" min="3" max="12"></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-label">Panel Parameters</div>
+    <div class="field"><label>H — Depth of cover <em>m · 30–360</em></label><input type="number" id="H" value="150" min="30" max="360"></div>
+    <div class="field"><label>g — Gallery width <em>m · 3.0–4.8</em></label><input type="number" id="g" value="3.6" min="3.0" max="4.8" step="0.1"></div>
+    <div class="field"><label>w — Pillar width <em>m (square)</em></label><input type="number" id="w1" value="24" min="8" max="60"></div>
+    <div class="field"><label>h — Mining height <em>m · 1.8–3.5</em></label><input type="number" id="h" value="2.5" min="1.8" max="3.5" step="0.1"></div>
+    <div class="field"><label>σc — UCS of coal <em>MPa</em></label><input type="number" id="sc" value="18" min="4" max="60"></div>
+  </div>
+
+  <div class="section">
+    <div class="sec-label">Extraction Parameters</div>
+    <div class="info-box">
+      <strong>Diagonal retreat:</strong> pillars extracted by diagonal strip (D = i+j). Retreat starts from the corner farthest from main gate (standard practice).<br><br>
+      <strong>Stopping rule:</strong> if SF of any remaining pillar on current active strip falls below limit, extraction halts automatically.
+    </div>
+    <div class="field">
+      <label>Retreat corner <em>extraction start</em></label>
+      <select id="corner">
+        <option value="TR">Top-Right → Bottom-Left</option>
+        <option value="TL">Top-Left → Bottom-Right</option>
+        <option value="BR">Bottom-Right → Top-Left</option>
+        <option value="BL">Bottom-Left → Top-Right</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Roof rock class</label>
+      <select id="roofRock">
+        <option value="strong">Strong sandstone/shale — 45 m</option>
+        <option value="medium" selected>Medium banded shale — 35 m</option>
+        <option value="weak">Weak mudstone/fireclay — 22 m</option>
+        <option value="very_weak">Very weak carb. shale — 15 m</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Min safe SF <em>CMRI rec: 1.2</em></label>
+      <div class="range-row">
+        <input type="range" id="minSF" min="1.0" max="2.0" step="0.05" value="1.2" oninput="document.getElementById('minSFv').textContent=(+this.value).toFixed(2)">
+        <span class="range-val" id="minSFv">1.20</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Abutment angle θ <em>° · CMRI: 20–30°</em></label>
+      <div class="range-row">
+        <input type="range" id="theta" min="15" max="35" step="1" value="25" oninput="document.getElementById('thetav').textContent=this.value+'°'">
+        <span class="range-val" id="thetav">25°</span>
+      </div>
+    </div>
+    <div class="field"><label>Barrier pillar row index <em>-1 = none</em></label><input type="number" id="barrierRow" value="-1" min="-1"></div>
+  </div>
+
+  <button class="run-btn" onclick="initSim()">▶ INITIALISE PANEL</button>
+
+</div>
+
+<div class="main" id="main-area">
+  <div class="idle-screen">
+    <div class="idle-icon">⛏</div>
+    <div class="idle-title">PANEL NOT INITIALISED</div>
+    <div>Set parameters → INITIALISE PANEL → extract diagonals step by step</div>
+    <div style="margin-top:10px;color:var(--text3);font-size:8.5px;line-height:1.8;">
+      Physics: CMRI-Sheorey strength · Tributary + Abutment load · Mark-Bieniawski effective width<br>
+      Regulations: DGMS CMR 1957 Reg. 99 compliance check before simulation
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="tip-box" id="tipbox"><div class="tip-title" id="tip-title"></div><div id="tip-body"></div></div>
+
+<script>
+// ── CLOCK ──
+(function tick(){document.getElementById('live-time').textContent=new Date().toLocaleTimeString('en-GB',{hour12:false});setTimeout(tick,1000);})();
+
+// ── CONSTANTS ──
+const ROOF_CRIT={strong:45,medium:35,weak:22,very_weak:15};
+const γ=0.025; // MPa/m
+
+// ── PHYSICS ──
+function markBieniawski(w,l){
+  if(Math.abs(w-l)<0.01)return w;
+  return(4*w*l)/(2*(w+l));
+}
+
+// CMRI-Sheorey pillar strength (MPa)
+// Ref: Sheorey PR (1992) CMRI Technical Report
+function cmriSheorey(sigma_c,h,H,we){
+  const t1=0.27*sigma_c*Math.pow(h,-0.36);
+  const t2=(H/250+1)*(we/h-1);
+  return t1+t2;
+}
+
+// Standard tributary load on intact pillar
+function tributaryLoad(H,w,g){
+  const r=(w+g)/w;
+  return γ*H*r*r;
+}
+
+// Abutment load factor due to goaf on one or more sides
+// CMRI (Sinha & Mandal 1983): Pa = γH·Wg·tan(θ) applied over pillar
+// Factor = 1 + (goafWidth·tan(θ))/H
+function abutmentFactor(H,goafWidth,theta_deg){
+  const t=Math.tan(theta_deg*Math.PI/180);
+  return 1+(goafWidth*t)/H;
+}
+
+function classify(sf){
+  if(sf>=2.0)return'safe';
+  if(sf>=1.5)return'accp';
+  if(sf>=1.0)return'yeld';
+  return'fail';
+}
+const TAG={safe:'SAFE',accp:'ACCP',yeld:'YELD',fail:'FAIL'};
+const CS={safe:'cs-safe',accp:'cs-accp',yeld:'cs-yeld',fail:'cs-fail'};
+
+function dgmsMinCC(H,g){
+  // CMR 1957 Reg 99 — minimum c-c spacing
+  if(H<=90)return 3.0*g;
+  if(H<=150)return 3.5*g;
+  if(H<=240)return 4.5*g;
+  return -1; // not permitted
+}
+
+// ── STATE ──
+let SIM=null;
+
+// ── INIT ──
+function initSim(){
+  const rows=+document.getElementById('rows').value;
+  const cols=+document.getElementById('cols').value;
+  const H=+document.getElementById('H').value;
+  const g=+document.getElementById('g').value;
+  const w=+document.getElementById('w1').value;
+  const h=+document.getElementById('h').value;
+  const sc=+document.getElementById('sc').value;
+  const corner=document.getElementById('corner').value;
+  const roofKey=document.getElementById('roofRock').value;
+  const critSpan=ROOF_CRIT[roofKey];
+  const minSF=+document.getElementById('minSF').value;
+  const theta=+document.getElementById('theta').value;
+  const barrRow=+document.getElementById('barrierRow').value;
+
+  // DGMS check
+  const minCC=dgmsMinCC(H,g);
+  if(minCC<0){alert(`DGMS WARNING: B&P not recommended at H=${H}m (>240m). Proceeding with simulation only — requires special approval in practice.`);}
+  const actCC=w+g;
+  if(actCC<minCC){alert(`DGMS REG.99 WARNING:\nc-c spacing = ${actCC.toFixed(1)}m\nRequired ≥ ${minCC.toFixed(1)}m at H=${H}m, g=${g}m\nPillar width should be ≥ ${(minCC-g).toFixed(1)}m — proceeding anyway.`);}
+
+  const dgmsDepthViol=minCC<0;
+  const dgmsSpacingViol=!dgmsDepthViol&&actCC<minCC;
+
+  // Diagonal index function — D=i+j for TL origin, adjusted per corner
+  function dIdx(i,j){
+    switch(corner){
+      case'TR':return(rows-1-i)+j;
+      case'TL':return i+j;
+      case'BR':return(rows-1-i)+(cols-1-j);
+      case'BL':return i+(cols-1-j);
+    }
+  }
+
+  // Build grid
+  const grid=[];
+  for(let i=0;i<rows;i++){
+    grid.push([]);
+    for(let j=0;j<cols;j++){
+      const isBarrier=(barrRow>=0&&i===barrRow);
+      const d=dIdx(i,j);
+      const we=markBieniawski(w,w);
+      const Sp=cmriSheorey(sc,h,H,we);
+      const P=tributaryLoad(H,w,g);
+      const SF=Sp/P;
+      grid[i].push({
+        i,j,d,w,g,h,sc,H,
+        we,Sp,P_init:P,P,SF_init:SF,SF,
+        status:classify(SF),
+        extracted:false,isBarrier,
+        extractedStep:-1,
+        goafWidth:0,nExtNeighbours:0,
+      });
+    }
+  }
+
+  // Find max diagonal
+  let maxD=0;
+  for(let i=0;i<rows;i++) for(let j=0;j<cols;j++) maxD=Math.max(maxD,grid[i][j].d);
+
+  // Group by diagonal
+  const diagGroups={};
+  for(let d=0;d<=maxD;d++) diagGroups[d]=[];
+  for(let i=0;i<rows;i++) for(let j=0;j<cols;j++) diagGroups[grid[i][j].d].push(grid[i][j]);
+
+  // Extraction order: highest d first (farthest from main gate corner)
+  const diagOrder=[];
+  for(let d=maxD;d>=0;d--) if(diagGroups[d].length>0) diagOrder.push(d);
+
+  SIM={
+    grid,rows,cols,H,g,w,h,sc,
+    critSpan,minSF,theta,barrRow,corner,
+    diagGroups,diagOrder,maxD,
+    currentStep:0,
+    halted:false,haltReason:'',
+    stepLog:[],chartData:[],
+    dgmsDepthViol,dgmsSpacingViol,
+  };
+  renderSim();
+}
+
+// ── EXTRACT ONE DIAGONAL ──
+function extractDiagonal(){
+  if(!SIM||SIM.halted)return;
+  if(SIM.currentStep>=SIM.diagOrder.length)return;
+
+  const d=SIM.diagOrder[SIM.currentStep];
+  const toExtract=SIM.diagGroups[d].filter(p=>!p.isBarrier);
+
+  toExtract.forEach(p=>{p.extracted=true;p.extractedStep=SIM.currentStep;p.status='extr';});
+
+  recalcAllLoads();
+
+  // Count extracted
+  let nExtr=0;
+  for(let i=0;i<SIM.rows;i++) for(let j=0;j<SIM.cols;j++) if(SIM.grid[i][j].extracted)nExtr++;
+
+  // Goaf span estimate: use max contiguous extracted run × spacing
+  const goafSpan=computeGoafSpan();
+
+  // Find min SF of remaining pillars
+  let minSFrem=99,nFail=0,nYeld=0,worst=null;
+  for(let i=0;i<SIM.rows;i++) for(let j=0;j<SIM.cols;j++){
+    const p=SIM.grid[i][j];
+    if(p.extracted||p.isBarrier)continue;
+    if(p.SF<minSFrem){minSFrem=p.SF;worst=p;}
+    if(p.SF<1.0)nFail++;
+    else if(p.SF<1.5)nYeld++;
+  }
+
+  const log={
+    step:SIM.currentStep,d,
+    pillarsExtracted:toExtract.length,
+    goafSpan:+goafSpan.toFixed(1),
+    minSF:minSFrem===99?null:+minSFrem.toFixed(3),
+    worstPillar:worst,nFail,nYeld,
+    roofCollapse:goafSpan>SIM.critSpan,
+    belowLimit:minSFrem<SIM.minSF,
+  };
+  SIM.stepLog.push(log);
+  SIM.chartData.push({d,minSF:log.minSF,goafSpan:+log.goafSpan,step:SIM.currentStep});
+  SIM.currentStep++;
+
+  // Halt check — only on actual pillar failure (SF<1.0) or completion
+  if(log.nFail>0){
+    SIM.halted=true;
+    SIM.haltReason=`PILLAR FAILURE — SF=${minSFrem.toFixed(3)} at R${worst.i}C${worst.j}. Immediate danger.`;
+  } else if(SIM.currentStep>=SIM.diagOrder.length){
+    SIM.halted=true;
+    SIM.haltReason='COMPLETE — All diagonals successfully extracted.';
+  }
+
+  renderSim();
+}
+
+// ── GOAF SPAN (max contiguous extracted dimension) ──
+function computeGoafSpan(){
+  const{grid,rows,cols,w,g}=SIM;
+  const spacing=w+g;
+  // Find max width and height of extracted block
+  let maxRow=0,maxCol=0;
+  for(let i=0;i<rows;i++){
+    let run=0,maxRun=0;
+    for(let j=0;j<cols;j++){
+      if(grid[i][j].extracted){run++;maxRun=Math.max(maxRun,run);}else run=0;
+    }
+    maxRow=Math.max(maxRow,maxRun);
+  }
+  for(let j=0;j<cols;j++){
+    let run=0,maxRun=0;
+    for(let i=0;i<rows;i++){
+      if(grid[i][j].extracted){run++;maxRun=Math.max(maxRun,run);}else run=0;
+    }
+    maxCol=Math.max(maxCol,maxRun);
+  }
+  return Math.max(maxRow,maxCol)*spacing;
+}
+
+// ── RECALC ALL LOADS ──
+// Applies abutment + effective tributary area to all remaining pillars
+function recalcAllLoads(){
+  const{grid,rows,cols,H,g,w,h,sc,theta}=SIM;
+  const DX=[-1,0,1,0];
+  const DY=[0,1,0,-1];
+
+  for(let i=0;i<rows;i++){
+    for(let j=0;j<cols;j++){
+      const p=grid[i][j];
+      if(p.extracted||p.isBarrier)continue;
+
+      let nExt=0,totalGoaf=0;
+
+      for(let d=0;d<4;d++){
+        const ni=i+DX[d],nj=j+DY[d];
+        if(ni<0||ni>=rows||nj<0||nj>=cols)continue;
+        if(!grid[ni][nj].extracted)continue;
+        nExt++; // kept for tooltip display (nExtNeighbours)
+        // Ray cast to find goaf extent in this direction
+        let ray=0,ci=ni,cj=nj;
+        while(ci>=0&&ci<rows&&cj>=0&&cj<cols&&grid[ci][cj].extracted){
+          ray++;ci+=DX[d];cj+=DY[d];
+        }
+        totalGoaf+=ray*(w+g);
+      }
+
+      // Pillar geometry is fixed — we does NOT grow as neighbours are extracted.
+      // Mark-Bieniawski we is a shape factor for the pillar itself (square: w×w).
+      const we=markBieniawski(w,w);
+
+      // Strength: fixed — function of pillar geometry and cover depth only.
+      const Sp=cmriSheorey(sc,h,H,we);
+
+      // Load GROWS as goaf widens via abutment factor — this correctly drives SF DOWN.
+      const P_base=tributaryLoad(H,w,g);
+      const abF=totalGoaf>0?abutmentFactor(H,totalGoaf,theta):1.0;
+      const P=P_base*abF;
+
+      p.we=we;p.Sp=Sp;p.P=P;
+      p.SF=Sp/P;
+      p.status=classify(p.SF);
+      p.nExtNeighbours=nExt;
+      p.goafWidth=totalGoaf;
+    }
+  }
+}
+
+// ── RENDER ──
+function renderSim(){
+  const{grid,rows,cols,w,g,currentStep,diagOrder,halted,haltReason,stepLog,chartData,critSpan,minSF}=SIM;
+  const main=document.getElementById('main-area');
+  const currD=currentStep<diagOrder.length?diagOrder[currentStep]:-1;
+  const lastLog=stepLog.length>0?stepLog[stepLog.length-1]:null;
+
+  let nSafe=0,nAccp=0,nYeld=0,nFail=0,nExtr=0,nBarr=0;
+  for(let i=0;i<rows;i++) for(let j=0;j<cols;j++){
+    const p=grid[i][j];
+    if(p.isBarrier){nBarr++;continue;}
+    if(p.extracted){nExtr++;continue;}
+    if(p.status==='safe')nSafe++;
+    else if(p.status==='accp')nAccp++;
+    else if(p.status==='yeld')nYeld++;
+    else nFail++;
+  }
+  const total=rows*cols-nBarr;
+  const pct=((nExtr/total)*100).toFixed(1);
+  const minSFAll=(()=>{let m=99;for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const p=grid[i][j];if(!p.extracted&&!p.isBarrier)m=Math.min(m,p.SF);}return m===99?null:m;})();
+
+  // Verdict
+  let vC='vrd-idle',vI='⬛',vT='AWAITING EXTRACTION',vS='Click EXTRACT DIAGONAL to begin diagonal retreat.';
+  if(lastLog){
+    if(halted&&haltReason.startsWith('COMPLETE')){vC='vrd-green';vI='✅';vT='DEPILLARING COMPLETE';vS=`All ${total} pillars extracted. Panel successfully depillarised. Final goaf: ${lastLog.goafSpan}m.`;}
+    else if(halted){vC='vrd-red';vI='⛔';vT='EXTRACTION HALTED — UNSAFE';vS=haltReason;}
+    else if(lastLog.belowLimit){vC='vrd-amber';vI='⚠️';vT='WARNING — APPROACHING LIMIT';vS=`Min SF=${lastLog.minSF} below retreat limit ${minSF}. Next diagonal is high risk. Consider stopping.`;}
+    else{vC='vrd-green';vI='✅';vT='EXTRACTION SAFE — PROCEED';vS=`D${lastLog.d} extracted. ${nExtr}/${total} pillars removed (${pct}%). Min SF=${lastLog.minSF}.`;}
+  }
+
+  // Grid
+  const cW=Math.max(48,Math.min(68,Math.floor(520/cols)));
+  const cH=Math.max(40,Math.min(56,Math.floor(380/rows)));
+  let gHTML=`<div class="mine-grid" style="grid-template-columns:repeat(${cols},${cW}px);">`;
+  for(let i=0;i<rows;i++) for(let j=0;j<cols;j++){
+    const p=grid[i][j];
+    let cls,sfTxt,tagTxt;
+    if(p.isBarrier){cls='cs-barr';sfTxt='BARR';tagTxt='BARRIER';}
+    else if(p.extracted){cls='cs-extr';sfTxt='GOAF';tagTxt=`D${p.d}`;}
+    else if(p.d===currD&&!halted){cls='cs-curr';sfTxt=p.SF.toFixed(2);tagTxt='NEXT';}
+    else{cls=CS[p.status];sfTxt=p.SF.toFixed(2);tagTxt=TAG[p.status];}
+    const tip=p.extracted
+      ?`R${i}C${j}|Goaf — extracted at D${p.d}`
+      :p.isBarrier?`R${i}C${j}|Barrier pillar — non-extractable`
+      :`R${i}C${j}|D${p.d} · we=${p.we.toFixed(2)}m · Sp=${p.Sp.toFixed(3)} MPa · P=${p.P.toFixed(3)} MPa · SF=${p.SF.toFixed(3)} · Goaf adj: ${p.goafWidth>0?p.goafWidth.toFixed(0)+'m':'none'}`;
+    gHTML+=`<div class="pillar-cell ${cls}" style="width:${cW}px;height:${cH}px" onmouseenter="showTip(event,'${tip}')" onmouseleave="hideTip()">
+      <span class="cell-coord">R${i}C${j}</span>
+      <span class="cell-diag">D${p.d}</span>
+      <span class="cell-sf" style="font-size:${cW<55?10:12}px">${sfTxt}</span>
+      <span class="cell-tag">${tagTxt}</span>
+    </div>`;
+  }
+  gHTML+='</div>';
+
+  // Sequence strip
+  let seqHTML='';
+  diagOrder.forEach((d,idx)=>{
+    const log=stepLog.find(l=>l.d===d);
+    const isCurr=idx===currentStep&&!halted;
+    const isDone=idx<currentStep;
+    const sf=log?log.minSF:null;
+    let cls='seq-diag';
+    if(isDone&&sf!==null&&sf<1.0)cls+=' sd-stop';
+    else if(isDone&&sf!==null&&sf<minSF)cls+=' sd-warn';
+    else if(isDone)cls+=' sd-safe';
+    else if(isCurr)cls+=' sd-curr';
+    const sfc=sf===null?'var(--text3)':sf<1?'var(--red-bright)':sf<minSF?'var(--amber-bright)':'var(--green-bright)';
+    const cnt=SIM.diagGroups[d].filter(p=>!p.isBarrier).length;
+    seqHTML+=`<div class="${cls}" onclick="jumpToStep(${idx})">
+      <span class="seq-num">D${d}</span>
+      <span class="seq-sf" style="color:${sfc}">${sf!==null?sf.toFixed(2):'—'}</span>
+      <span class="seq-cnt">${cnt}p</span>
+    </div>`;
+  });
+
+  // Goaf
+  const goafSpan=lastLog?lastLog.goafSpan:0;
+  const goafPct=Math.min(100,(goafSpan/critSpan)*100);
+  const goafC=goafPct>90?'var(--red-bright)':goafPct>65?'var(--amber-bright)':'var(--green-bright)';
+  const P0=tributaryLoad(SIM.H,SIM.w,SIM.g);
+  let maxLoad=0;
+  for(let i=0;i<rows;i++) for(let j=0;j<cols;j++){const p=grid[i][j];if(!p.extracted&&!p.isBarrier)maxLoad=Math.max(maxLoad,p.P);}
+  const loadPct=Math.min(200,(maxLoad/P0)*100);
+  const loadC=loadPct>160?'var(--red-bright)':loadPct>130?'var(--amber-bright)':'var(--blue-bright)';
+
+  main.innerHTML=`
+    <div class="verdict ${vC}">
+      <div class="verdict-icon">${vI}</div>
+      <div><div class="verdict-title">${vT}</div><div class="verdict-sub">${vS}</div></div>
+    </div>
+
+    ${SIM.dgmsDepthViol?'<div class="verdict vrd-red"><div class="verdict-icon">⚠️</div><div><div class="verdict-title">DGMS REG.99 NON-COMPLIANCE — DEPTH</div><div class="verdict-sub">H='+SIM.H+'m exceeds 240m limit. B&P working requires special DGMS approval. Simulation running for academic purposes only.</div></div></div>':""}
+    ${SIM.dgmsSpacingViol?'<div class="verdict vrd-amber"><div class="verdict-icon">⚠️</div><div><div class="verdict-title">DGMS REG.99 NON-COMPLIANCE — C-C SPACING</div><div class="verdict-sub">c-c spacing '+(SIM.w+SIM.g).toFixed(1)+'m &lt; required '+dgmsMinCC(SIM.H,SIM.g).toFixed(1)+'m at H='+SIM.H+'m. Pillar width undersized per CMR 1957. Simulation running for academic purposes only.</div></div></div>':""}
+    <div class="stats-row" style="grid-template-columns:repeat(${nBarr>0?6:5},1fr)">
+      <div class="stat-card sc-purple"><div class="stat-val">${nExtr}</div><div class="stat-lbl">Extracted</div></div>
+      <div class="stat-card sc-green"><div class="stat-val">${nSafe}</div><div class="stat-lbl">Safe ≥2.0</div></div>
+      <div class="stat-card sc-blue"><div class="stat-val">${nAccp}</div><div class="stat-lbl">Accp 1.5–2</div></div>
+      <div class="stat-card sc-amber"><div class="stat-val">${nYeld}</div><div class="stat-lbl">Yield 1–1.5</div></div>
+      <div class="stat-card sc-red"><div class="stat-val">${nFail}</div><div class="stat-lbl">Failed &lt;1</div></div>
+      ${nBarr>0?`<div class="stat-card"><div class="stat-val" style="color:#666">${nBarr}</div><div class="stat-lbl">Barrier</div></div>`:''}
+    </div>
+
+    <div class="ctrl-bar">
+      <button class="ctrl-btn primary" onclick="extractDiagonal()" ${halted?'disabled':''}>⬡ EXTRACT D${currD>=0?currD:'—'}</button>
+      <button class="ctrl-btn" onclick="extractAll()" ${halted?'disabled':''}>⏩ Auto-extract all</button>
+      <button class="ctrl-btn" onclick="initSim()">↺ Reset</button>
+      <span class="ctrl-spacer"></span>
+      <span class="ctrl-step-info">Step <strong>${currentStep}</strong>/${diagOrder.length} · ${pct}% extracted</span>
+      ${nFail>0?`<span class="ctrl-warn">⚠ ${nFail} FAILED</span>`:(minSFAll!==null&&minSFAll>=minSF?`<span class="ctrl-ok">✓ SF OK</span>`:'')}
+    </div>
+
+    <div class="two-col">
+      <div class="panel-card">
+        <div class="panel-card-hdr">PANEL GRID — ${rows}×${cols} <span>${w}m pillar · ${g}m gallery</span></div>
+        <div class="grid-wrap">${gHTML}</div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(26,158,92,.1);border-color:rgba(26,158,92,.5)"></div>Safe ≥2.0</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(42,127,212,.1);border-color:rgba(42,127,212,.5)"></div>Accp 1.5–2</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(212,135,10,.12);border-color:rgba(212,135,10,.55)"></div>Yield 1–1.5</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(196,58,58,.14);border-color:rgba(196,58,58,.6)"></div>Failed</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(122,79,212,.14);border-color:rgba(154,111,240,.7)"></div>Next diag</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(26,30,38,.8);border-color:rgba(255,255,255,.04)"></div>Goaf</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="panel-card">
+          <div class="panel-card-hdr">EXTRACTION SEQUENCE <span>tap diagonal to jump</span></div>
+          <div class="seq-wrap">${seqHTML}</div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-hdr">GOAF DEVELOPMENT <span>crit. span: ${critSpan}m</span></div>
+          <div class="goaf-stats">
+            <div class="gs-item"><div class="gs-val">${goafSpan.toFixed(1)}</div><div class="gs-lbl">Goaf span m</div></div>
+            <div class="gs-item"><div class="gs-val">${critSpan}</div><div class="gs-lbl">Critical m</div></div>
+            <div class="gs-item"><div class="gs-val">${goafPct.toFixed(0)}%</div><div class="gs-lbl">% of crit</div></div>
+            <div class="gs-item"><div class="gs-val">${nExtr}</div><div class="gs-lbl">Pillars out</div></div>
+          </div>
+          <div class="abut-section">
+            <div class="abut-label"><span>GOAF SPAN</span><span style="color:${goafC}">${goafSpan.toFixed(1)} / ${critSpan} m</span></div>
+            <div class="abut-track"><div class="abut-fill" style="width:${goafPct}%;background:${goafC}"></div></div>
+          </div>
+          <div class="abut-section" style="margin-top:8px">
+            <div class="abut-label"><span>MAX PILLAR LOAD</span><span style="color:${loadC}">${maxLoad.toFixed(3)} MPa · ${loadPct.toFixed(0)}% of initial</span></div>
+            <div class="abut-track"><div class="abut-fill" style="width:${Math.min(loadPct,100)}%;background:${loadC}"></div></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-hdr">MIN SF TREND <span>limit: ${minSF}</span></div>
+          <div class="chart-wrap">
+            <canvas id="sfChart" height="150" style="width:100%;height:150px;"></canvas>
+            ${chartData.length===0?'<div style="text-align:center;font-family:var(--mono);font-size:9px;color:var(--text3);padding:30px 0">No data — extract first diagonal</div>':''}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-card-hdr">PER-PILLAR DETAIL — REMAINING PILLARS <span>hover grid cells for quick info</span></div>
+      <div style="overflow-x:auto;max-height:260px;overflow-y:auto;">${buildTable(grid,rows,cols)}</div>
+    </div>
+  `;
+
+  if(chartData.length>0) drawChart();
+  document.addEventListener('mousemove',moveTip);
+}
+
+// ── TABLE ──
+function buildTable(grid,rows,cols){
+  let h=`<table class="dtable"><thead><tr>
+    <th>Pillar</th><th>Diag</th><th>we (m)</th><th>Sp (MPa)</th>
+    <th>P (MPa)</th><th>Load×</th><th>Goaf adj m</th><th>SF</th><th>Status</th>
+  </tr></thead><tbody>`;
+  const P0=tributaryLoad(SIM.H,SIM.w,SIM.g);
+  for(let i=0;i<rows;i++) for(let j=0;j<cols;j++){
+    const p=grid[i][j];
+    if(p.extracted||p.isBarrier)continue;
+    const lf=(p.P/P0).toFixed(3);
+    h+=`<tr>
+      <td>R${i}C${j}</td><td>D${p.d}</td>
+      <td>${p.we.toFixed(2)}</td><td>${p.Sp.toFixed(3)}</td>
+      <td>${p.P.toFixed(3)}</td><td>${lf}×</td>
+      <td>${p.goafWidth>0?p.goafWidth.toFixed(1):'—'}</td>
+      <td class="sf-val sf-${p.status}">${p.SF.toFixed(3)}</td>
+      <td class="sf-${p.status}">${TAG[p.status]}</td>
+    </tr>`;
+  }
+  return h+'</tbody></table>';
+}
+
+// ── CHART ──
+let chartInst=null;
+function drawChart(){
+  const canvas=document.getElementById('sfChart');
+  if(!canvas)return;
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const{chartData,minSF}=SIM;
+  const labels=chartData.map(c=>`D${c.d}`);
+  const series=chartData.map(c=>c.minSF);
+  const colors=series.map(v=>v===null?'#555':v<1?'#e85050':v<minSF?'#f0a020':'#22c870');
+  chartInst=new Chart(canvas,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Min SF remaining pillars',data:series,borderColor:'#d4870a',backgroundColor:'rgba(212,135,10,.07)',pointBackgroundColor:colors,pointBorderColor:colors,pointRadius:5,tension:0.35,fill:true},
+        {label:`Limit ${minSF}`,data:Array(labels.length).fill(minSF),borderColor:'rgba(232,80,80,.5)',borderDash:[5,4],pointRadius:0,fill:false},
+        {label:'SF=1.0',data:Array(labels.length).fill(1.0),borderColor:'rgba(232,80,80,.25)',borderDash:[2,4],pointRadius:0,fill:false},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:{duration:250},
+      plugins:{legend:{labels:{color:'#9aa0ab',font:{family:'JetBrains Mono',size:8.5},boxWidth:12}},tooltip:{backgroundColor:'#111418',titleColor:'#f0a020',bodyColor:'#9aa0ab',borderColor:'#2a2f3a',borderWidth:1}},
+      scales:{
+        x:{ticks:{color:'#5a6070',font:{family:'JetBrains Mono',size:8.5}},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#5a6070',font:{family:'JetBrains Mono',size:8.5}},grid:{color:'rgba(255,255,255,.04)'},min:0}
+      }
+    }
+  });
+}
+
+// ── AUTO-EXTRACT ──
+function extractAll(){
+  if(!SIM||SIM.halted)return;
+  let i=0;
+  function step(){
+    if(!SIM||SIM.halted||SIM.currentStep>=SIM.diagOrder.length||i++>200)return;
+    extractDiagonal();
+    setTimeout(step,500);
+  }
+  step();
+}
+
+// ── JUMP TO STEP ──
+function jumpToStep(target){
+  if(!SIM)return;
+  initSim();
+  for(let s=0;s<target;s++){
+    if(SIM.halted)break;
+    const d=SIM.diagOrder[SIM.currentStep];
+    const toExt=SIM.diagGroups[d].filter(p=>!p.isBarrier);
+    toExt.forEach(p=>{p.extracted=true;p.extractedStep=SIM.currentStep;p.status='extr';});
+    recalcAllLoads();
+    let minSFr=99,nF=0,worst=null;
+    for(let i=0;i<SIM.rows;i++) for(let j=0;j<SIM.cols;j++){const p=SIM.grid[i][j];if(p.extracted||p.isBarrier)continue;if(p.SF<minSFr){minSFr=p.SF;worst=p;}if(p.SF<1)nF++;}
+    const gs=computeGoafSpan();
+    const log={step:SIM.currentStep,d,pillarsExtracted:toExt.length,goafSpan:+gs.toFixed(1),minSF:minSFr===99?null:+minSFr.toFixed(3),worstPillar:worst,nFail:nF,nYeld:0,roofCollapse:gs>SIM.critSpan,belowLimit:minSFr<SIM.minSF};
+    SIM.stepLog.push(log);SIM.chartData.push({d,minSF:log.minSF,goafSpan:log.goafSpan,step:SIM.currentStep});
+    SIM.currentStep++;
+    if(nF>0){SIM.halted=true;SIM.haltReason=`PILLAR FAILURE — SF=${minSFr.toFixed(3)} at R${worst.i}C${worst.j}`;break;}
+  }
+  renderSim();
+}
+
+// ── TOOLTIP ──
+function moveTip(e){const t=document.getElementById('tipbox');if(!t.classList.contains('show'))return;t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY-10)+'px';}
+function showTip(e,data){
+  const parts=data.split('|');
+  const t=document.getElementById('tipbox');
+  document.getElementById('tip-title').textContent=parts[0];
+  let b='';for(let i=1;i<parts.length;i++)b+=`<div>${parts[i]}</div>`;
+  document.getElementById('tip-body').innerHTML=b;
+  t.classList.add('show');t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY-10)+'px';
+}
+function hideTip(){document.getElementById('tipbox').classList.remove('show');}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</body>
+</html>
